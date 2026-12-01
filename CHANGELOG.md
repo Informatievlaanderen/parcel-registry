@@ -1,3 +1,10 @@
+## [7.4.2](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.1...v7.4.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **consumer:** lambert position outside flanders should not crash ([e5879f5](https://github.com/informatievlaanderen/parcel-registry/commit/e5879f5fd140b2fd8352a4d5e4748df395f8b712))
+
 ## [7.4.1](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.0...v7.4.1) (2026-11-20)
 
 
