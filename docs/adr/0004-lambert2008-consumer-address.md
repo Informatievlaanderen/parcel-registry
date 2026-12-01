@@ -217,11 +217,13 @@ predicates need a valid polygon.
   The sequence above makes this unreachable — T2 follows T1 — so this guard exists to convert an
   assumption about someone else's conversion into a stopped importer rather than a set of parcels that
   quietly lost their addresses.
-- **A position outside both Flanders envelopes fails loudly on the write path.**
-  `LambertTransformation` decides by envelope, so a point outside both boxes is not transformed at all —
-  it just has an SRID stamped on unmoved coordinates, putting it ~500 km from where it belongs. The
-  address then falls inside no parcel. The consumer is replayable, so stopping is cheap and a wrong
-  position is not.
+- **A position outside both Flanders envelopes is logged as a warning and stored as published.**
+  The address register is the source of truth, even when a position is wrong: positions outside Flanders
+  have been published and later corrected back inside, and refusing such an event stopped the consumer on
+  a message it could never get past. `LambertTransformation.Ensure*` decides by envelope, so outside both
+  boxes it would only relabel the coordinates; the consumer instead transforms by the SRID the event
+  carries, and if even that fails it keeps the coordinates and relabels them. Either way the address falls
+  inside no parcel until the register corrects its position, and that correction is applied as usual.
 
 ### Migration
 
