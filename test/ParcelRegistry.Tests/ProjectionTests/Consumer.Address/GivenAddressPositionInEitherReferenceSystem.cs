@@ -156,22 +156,47 @@ namespace ParcelRegistry.Tests.ProjectionTests.Consumer.Address
         }
 
         /// <summary>
-        /// A position outside both envelopes is not transformed at all — it would just have an SRID stamped
-        /// on unmoved coordinates, landing ~500 km away, inside no parcel and silently attached to none.
+        /// The address register is the source of truth even when a position is wrong: one outside Flanders
+        /// has been published and later corrected back inside. Refusing it would stop the consumer for good,
+        /// so it is stored as published and the later correction is applied as usual.
         /// </summary>
         [Fact]
-        public async Task WhenPositionLiesOutsideFlanders_ThenItIsRefused()
+        public async Task WhenPositionLiesOutsideFlanders_ThenItIsStoredAndALaterCorrectionApplies()
         {
             var outsideFlanders = GeometryHelpers.CreateFromWkt("POINT (1 1)");
-
             var proposed = CreateAddressWasProposedV2(outsideFlanders);
+
+            var corrected = new AddressPositionWasCorrectedV2(
+                proposed.StreetNamePersistentLocalId,
+                proposed.AddressPersistentLocalId,
+                proposed.GeometryMethod,
+                proposed.GeometrySpecification,
+                GeometryHelpers.CreateFromWkt(HighPrecisionLambert72Point).ToString(),
+                Fixture.Create<Provenance>());
 
             Given(proposed);
 
-            var act = () => Then(_ => Task.CompletedTask);
+            await Then(async context =>
+            {
+                var address = await context.AddressConsumerItems.FindAsync(proposed.AddressPersistentLocalId);
 
-            await act.Should().ThrowAsync<InvalidOperationException>()
-                .WithMessage("*outside Flanders*");
+                address!.Position.SRID.Should().Be(SystemReferenceId.SridLambert72);
+                address.Position.X.Should().Be(1);
+                address.Position.Y.Should().Be(1);
+                address.PositionLambert2008!.SRID.Should().Be(SystemReferenceId.SridLambert2008);
+            });
+
+            Given(proposed, corrected);
+
+            await Then(async context =>
+            {
+                var address = await context.AddressConsumerItems.FindAsync(proposed.AddressPersistentLocalId);
+                var persisted = ReadPosition(corrected.ExtendedWkbGeometry);
+
+                address!.Position.X.Should().Be(persisted.X);
+                address.Position.Y.Should().Be(persisted.Y);
+                address.PositionLambert2008!.Distance(persisted.EnsureLambert08()).Should().BeLessThan(ToleranceInMeters);
+            });
         }
 
         private static NetTopologySuite.Geometries.Point ReadPosition(string extendedWkbGeometry)

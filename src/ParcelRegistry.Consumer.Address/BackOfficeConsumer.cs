@@ -45,7 +45,7 @@ namespace ParcelRegistry.Consumer.Address
         {
             var backOfficeProjector =
                 new ConnectedProjector<ConsumerAddressContext>(
-                    Resolve.WhenEqualToHandlerMessageType(new BackOfficeKafkaProjection().Handlers));
+                    Resolve.WhenEqualToHandlerMessageType(new BackOfficeKafkaProjection(_loggerFactory.CreateLogger<BackOfficeKafkaProjection>()).Handlers));
 
             var commandHandlingProjector = new ConnectedProjector<CommandHandler>(
                 Resolve.WhenEqualToHandlerMessageType(

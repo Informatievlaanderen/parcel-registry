@@ -5,7 +5,10 @@ namespace ParcelRegistry.Consumer.Address.Projections
     using Be.Vlaanderen.Basisregisters.GrAr.CrsTransform;
     using Be.Vlaanderen.Basisregisters.ProjectionHandling.Connector;
     using Be.Vlaanderen.Basisregisters.Utilities.HexByteConvertor;
+    using Microsoft.Extensions.Logging;
+    using Microsoft.Extensions.Logging.Abstractions;
     using NetTopologySuite.Geometries;
+    using SystemReferenceId = Be.Vlaanderen.Basisregisters.GrAr.Common.NetTopology.SystemReferenceId;
 
     // ADR 0003 records why this alias is here rather than a plain using: in a file that imports the GrAr
     // namespace, the simple name would bind to GrAr's WKBReaderFactory, which throws on SRID-less EWKB
@@ -22,8 +25,12 @@ namespace ParcelRegistry.Consumer.Address.Projections
         /// </summary>
         private const int TransformedCoordinateDecimals = 2;
 
-        public BackOfficeKafkaProjection()
+        private readonly ILogger _logger;
+
+        public BackOfficeKafkaProjection(ILogger<BackOfficeKafkaProjection>? logger = null)
         {
+            _logger = logger ?? NullLogger<BackOfficeKafkaProjection>.Instance;
+
             When<AddressWasMigratedToStreetName>(async (context, message, ct) =>
             {
                 var position = ParsePosition(message.ExtendedWkbGeometry);
@@ -314,25 +321,67 @@ namespace ParcelRegistry.Consumer.Address.Projections
         /// addresses migrated before the event store wrote EWKB carry no SRID, and GrAr's factory throws on
         /// those where ours falls back to Lambert 72.
         /// </summary>
-        private static AddressPosition ParsePosition(string extendedWkbGeometry)
+        private AddressPosition ParsePosition(string extendedWkbGeometry)
         {
             var bytes = extendedWkbGeometry.ToByteArray()!;
             var point = (Point)WKBReaderFactory.CreateForEwkb(bytes).Read(bytes);
 
-            // Both Ensure* methods decide by envelope, not by SRID, so a position outside both would not be
-            // transformed at all — it would just have an SRID stamped on unmoved coordinates, putting it
-            // ~500 km from where it belongs, where it falls inside no parcel and silently belongs to none.
-            // The consumer is replayable; stopping is cheaper than storing that.
-            if (!point.IsInsideFlandersUsingLambert72() && !point.IsInsideFlandersUsingLambert08())
+            if (point.IsInsideFlandersUsingLambert72() || point.IsInsideFlandersUsingLambert08())
             {
-                throw new InvalidOperationException(
-                    $"Address position {point.AsText()} (SRID {point.SRID}) lies outside Flanders in both "
-                    + "Lambert 72 and Lambert 2008, so it cannot be transformed into either.");
+                return new AddressPosition(
+                    point.IsLambert72() ? point : point.EnsureLambert72().RoundCoordinates(TransformedCoordinateDecimals),
+                    point.IsLambert08() ? point : point.EnsureLambert08(TransformedCoordinateDecimals));
             }
 
-            return new AddressPosition(
-                point.IsLambert72() ? point : point.EnsureLambert72().RoundCoordinates(TransformedCoordinateDecimals),
-                point.IsLambert08() ? point : point.EnsureLambert08(TransformedCoordinateDecimals));
+            // The address register is the source of truth, even when its position is wrong. Such positions
+            // have been published and later corrected back inside Flanders, so refusing one would stop the
+            // consumer on an event it can never get past. Both Ensure* methods decide by envelope, not by
+            // SRID, so outside both envelopes they would only relabel the coordinates; transform by the SRID
+            // the event carries instead. The address then lies inside no parcel until the register corrects it.
+            _logger.LogWarning(
+                "Address position {Position} (SRID {Srid}) lies outside Flanders in both Lambert 72 and Lambert 2008; "
+                + "storing it as published by the address register.",
+                point.AsText(),
+                point.SRID);
+
+            return point.IsLambert08()
+                ? new AddressPosition(
+                    TransformOrRelabel(
+                        point,
+                        () => point.TransformFromLambert08To72().RoundCoordinates(TransformedCoordinateDecimals),
+                        SystemReferenceId.SridLambert72),
+                    point)
+                : new AddressPosition(
+                    point,
+                    TransformOrRelabel(
+                        point,
+                        () => point.TransformFromLambert72To08(TransformedCoordinateDecimals),
+                        SystemReferenceId.SridLambert2008));
+        }
+
+        /// <summary>
+        /// The transform is only defined around Flanders, so far outside it may fail. Such a position is
+        /// wrong either way; rather than stop the consumer, its coordinates are kept and only relabelled.
+        /// </summary>
+        private Point TransformOrRelabel(Point point, Func<Point> transform, int targetSrid)
+        {
+            try
+            {
+                return transform();
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Could not transform address position {Position} (SRID {Srid}) to SRID {TargetSrid}; storing its coordinates unchanged.",
+                    point.AsText(),
+                    point.SRID,
+                    targetSrid);
+
+                var relabelled = (Point)point.Copy();
+                relabelled.SRID = targetSrid;
+                return relabelled;
+            }
         }
     }
 }
