@@ -1,3 +1,10 @@
+## [7.4.3](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.2...v7.4.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **oslo:** bump packages + add objectId ([d9d410b](https://github.com/informatievlaanderen/parcel-registry/commit/d9d410b23d09910fb698df2f584dda7bdd2f2c9d))
+
 ## [7.4.2](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.1...v7.4.2) (2026-12-01)
 
 
