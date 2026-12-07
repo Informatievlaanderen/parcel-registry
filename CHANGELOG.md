@@ -1,3 +1,10 @@
+## [7.4.4](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.3...v7.4.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **oslo:** toegekendAdres name property ([1135d99](https://github.com/informatievlaanderen/parcel-registry/commit/1135d99ccf0e04d4dd199607dc8dcca09c81b881))
+
 ## [7.4.3](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.2...v7.4.3) (2026-12-02)
 
 
