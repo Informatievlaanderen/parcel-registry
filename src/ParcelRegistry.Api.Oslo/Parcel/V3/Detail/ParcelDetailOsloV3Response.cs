@@ -98,8 +98,7 @@ namespace ParcelRegistry.Api.Oslo.Parcel.V3.Detail
         /// <summary>
         /// De aan het perceel gekoppelde adressen.
         /// </summary>
-        [DataMember(Name = "toegekendAdres", Order = 5)]
-        [JsonProperty(Required = Required.DisallowNull)]
+        [JsonProperty("toegekendAdres", Order = 5, Required = Required.DisallowNull)]
         public List<PerceelToegekendAdres> Adressen { get; set; }
 
         public ParcelDetailOsloV3Data(
