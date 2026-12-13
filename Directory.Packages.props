@@ -68,7 +68,7 @@
         <PackageVersion Include="Be.Vlaanderen.Basisregisters.Crab" Version="5.1.0" />
         <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.Common" Version="26.4.0" />
         <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.CrsTransform" Version="26.4.0" />
-        <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.ChangeFeed" Version="26.4.0" />
+        <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.ChangeFeed" Version="26.4.1" />
         <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.Contracts" Version="26.4.0" />
         <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.Edit" Version="26.4.0" />
         <PackageVersion Include="Be.Vlaanderen.Basisregisters.GrAr.Legacy" Version="26.4.0" />
