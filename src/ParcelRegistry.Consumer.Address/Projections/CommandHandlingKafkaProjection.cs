@@ -5,6 +5,7 @@ namespace ParcelRegistry.Consumer.Address.Projections
     using System.Threading;
     using System.Threading.Tasks;
     using Api.BackOffice.Abstractions;
+    using Autofac;
     using Be.Vlaanderen.Basisregisters.CommandHandling.Idempotency;
     using Be.Vlaanderen.Basisregisters.GrAr.Contracts.AddressRegistry;
     using Be.Vlaanderen.Basisregisters.GrAr.Provenance;
@@ -20,9 +21,15 @@ namespace ParcelRegistry.Consumer.Address.Projections
     {
         private readonly IDbContextFactory<BackOfficeContext> _backOfficeContextFactory;
 
+        /// <param name="lifetimeScope">
+        /// The scope the parcels are read from. A new child scope is started for every message, because a
+        /// repository returns an aggregate it already loaded from its unit of work instead of reading the
+        /// stream again. A single IParcels for the consumer's lifetime would return a parcel as it was the
+        /// first time it was read, ignoring every command handled since.
+        /// </param>
         public CommandHandlingKafkaProjection(
             IDbContextFactory<BackOfficeContext> backOfficeContextFactory,
-            IParcels parcels)
+            ILifetimeScope lifetimeScope)
         {
             _backOfficeContextFactory = backOfficeContextFactory;
 
@@ -288,6 +295,10 @@ namespace ParcelRegistry.Consumer.Address.Projections
                         // do nothing
                     }
                 }
+
+                // Read each parcel as the commands above left it, not from a cache (see the constructor).
+                await using var parcelsScope = lifetimeScope.BeginLifetimeScope();
+                var parcels = parcelsScope.Resolve<IParcels>();
 
                 foreach (var parcelId in commandByParcels.Select(x => x.ParcelId))
                 {
