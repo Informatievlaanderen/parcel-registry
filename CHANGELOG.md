@@ -1,3 +1,10 @@
+## [7.4.5](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.4...v7.4.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* **consumer:** make sure we dont receive stale parcels ([a3dc51a](https://github.com/informatievlaanderen/parcel-registry/commit/a3dc51a9628054c3756712d4ed7f40c7aed78a88))
+
 ## [7.4.4](https://github.com/informatievlaanderen/parcel-registry/compare/v7.4.3...v7.4.4) (2026-12-07)
 
 
