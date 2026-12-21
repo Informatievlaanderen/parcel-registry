@@ -18,7 +18,6 @@ namespace ParcelRegistry.Consumer.Address
         private readonly ILifetimeScope _lifetimeScope;
         private readonly IHostApplicationLifetime _hostApplicationLifetime;
         private readonly IDbContextFactory<BackOfficeContext> _backOfficeContextFactory;
-        private readonly IParcels _parcels;
         private readonly ILoggerFactory _loggerFactory;
         private readonly IIdempotentConsumer<ConsumerAddressContext> _kafkaIdompotencyConsumer;
         private readonly ILogger<BackOfficeConsumer> _logger;
@@ -27,14 +26,12 @@ namespace ParcelRegistry.Consumer.Address
             ILifetimeScope lifetimeScope,
             IHostApplicationLifetime hostApplicationLifetime,
             IDbContextFactory<BackOfficeContext> backOfficeContextFactory,
-            IParcels parcels,
             ILoggerFactory loggerFactory,
             IIdempotentConsumer<ConsumerAddressContext> kafkaIdompotencyConsumer)
         {
             _lifetimeScope = lifetimeScope;
             _hostApplicationLifetime = hostApplicationLifetime;
             _backOfficeContextFactory = backOfficeContextFactory;
-            _parcels = parcels;
             _loggerFactory = loggerFactory;
             _kafkaIdompotencyConsumer = kafkaIdompotencyConsumer;
 
@@ -49,7 +46,7 @@ namespace ParcelRegistry.Consumer.Address
 
             var commandHandlingProjector = new ConnectedProjector<CommandHandler>(
                 Resolve.WhenEqualToHandlerMessageType(
-                    new CommandHandlingKafkaProjection(_backOfficeContextFactory, _parcels).Handlers));
+                    new CommandHandlingKafkaProjection(_backOfficeContextFactory, _lifetimeScope).Handlers));
 
             var commandHandler = new CommandHandler(_lifetimeScope, _loggerFactory);
 

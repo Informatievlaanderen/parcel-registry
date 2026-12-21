@@ -5,6 +5,7 @@ namespace ParcelRegistry.Tests.ProjectionTests.Consumer.Address
     using System.Threading;
     using System.Threading.Tasks;
     using Api.BackOffice.Abstractions;
+    using Autofac;
     using AutoFixture;
     using Be.Vlaanderen.Basisregisters.GrAr.Contracts.AddressRegistry;
     using Be.Vlaanderen.Basisregisters.GrAr.Provenance;
@@ -756,7 +757,8 @@ namespace ParcelRegistry.Tests.ProjectionTests.Consumer.Address
             factoryMock
                 .Setup(x => x.CreateDbContextAsync(CancellationToken.None))
                 .Returns(Task.FromResult<BackOfficeContext>(_fakeBackOfficeContext));
-            return new CommandHandlingKafkaProjection(factoryMock.Object, _parcels.Object);
+            var parcelsScope = Container.BeginLifetimeScope(builder => builder.RegisterInstance(_parcels.Object).As<IParcels>());
+            return new CommandHandlingKafkaProjection(factoryMock.Object, parcelsScope);
         }
     }
 
